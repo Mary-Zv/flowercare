@@ -9,14 +9,15 @@ import java.time.ZoneId
 
 object ReminderScheduler {
     private const val REQUEST_CODE = 2001
-    private const val HOUR = 19
-    private const val MINUTE = 40
 
     fun scheduleNext(context: Context) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
+        val hour = SettingsStore.getHour(context)
+        val minute = SettingsStore.getMinute(context)
+
         val now = LocalDateTime.now()
-        var next = now.toLocalDate().atTime(HOUR, MINUTE)
+        var next = now.toLocalDate().atTime(hour, minute)
         if (!next.isAfter(now)) {
             next = next.plusDays(1)
         }

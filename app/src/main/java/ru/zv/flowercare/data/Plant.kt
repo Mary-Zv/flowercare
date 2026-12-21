@@ -10,6 +10,7 @@ data class Plant(
     val name: String,
     val waterDays: Int,
     val feedDays: Int,
-    val lastWater: String,          // ISO-дата: "2026-12-17"
-    val lastFeed: String? = null    // null, если подкормка не нужна
+    val lastWater: String,
+    val lastFeed: String? = null,
+    val notes: String = ""
 )

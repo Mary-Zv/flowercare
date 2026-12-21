@@ -1,5 +1,6 @@
 package ru.zv.flowercare.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,9 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,17 +34,25 @@ fun PlantListScreen(
     plants: List<Plant>,
     onWater: (Plant) -> Unit,
     onFeed: (Plant) -> Unit,
-    onDelete: (Plant) -> Unit,
+    onOpen: (Plant) -> Unit,
     onAdd: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(title = { Text("Забота о цветах") })
+            TopAppBar(
+                title = { Text("Забота о цветах") },
+                actions = {
+                    IconButton(onClick = onOpenSettings) { Text("⚙️") }
+                },
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                ),
+            )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAdd) {
-                Text("+")
-            }
+            FloatingActionButton(onClick = onAdd) { Text("+") }
         }
     ) { innerPadding ->
         if (plants.isEmpty()) {
@@ -68,9 +79,9 @@ fun PlantListScreen(
                 items(plants, key = { it.id }) { plant ->
                     PlantCard(
                         plant = plant,
+                        onOpen = { onOpen(plant) },
                         onWater = { onWater(plant) },
                         onFeed = { onFeed(plant) },
-                        onDelete = { onDelete(plant) },
                     )
                 }
             }
@@ -81,11 +92,18 @@ fun PlantListScreen(
 @Composable
 private fun PlantCard(
     plant: Plant,
+    onOpen: () -> Unit,
     onWater: () -> Unit,
     onFeed: () -> Unit,
-    onDelete: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onOpen() },
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(plant.name, style = MaterialTheme.typography.titleLarge)
 
@@ -108,7 +126,6 @@ private fun PlantCard(
                 if (plant.feedDays > 0) {
                     FilledTonalButton(onClick = onFeed) { Text("🌿 Подкормила") }
                 }
-                FilledTonalButton(onClick = onDelete) { Text("🗑") }
             }
         }
     }

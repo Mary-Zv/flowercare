@@ -16,6 +16,12 @@ interface PlantDao {
     @Query("SELECT * FROM plants WHERE id = :id")
     suspend fun getById(id: String): Plant?
 
+    @Query("SELECT * FROM plants ORDER BY name")
+    suspend fun getAllOnce(): List<Plant>
+
+    @Query("SELECT COUNT(*) FROM plants WHERE LOWER(name) = LOWER(:name) AND id != :excludeId")
+    suspend fun countByName(name: String, excludeId: String): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(plant: Plant)
 
@@ -24,7 +30,4 @@ interface PlantDao {
 
     @Delete
     suspend fun delete(plant: Plant)
-
-    @Query("SELECT * FROM plants ORDER BY name")
-    suspend fun getAllOnce(): List<Plant>
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -25,23 +26,41 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ru.zv.flowercare.data.Plant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddPlantScreen(
+    initial: Plant? = null,
+    existingNames: Set<String> = emptySet(),
     onSave: (Plant) -> Unit,
     onCancel: () -> Unit,
 ) {
-    var name by remember { mutableStateOf("") }
-    var waterDays by remember { mutableStateOf("7") }
-    var feedDays by remember { mutableStateOf("30") }
-    var waterAgo by remember { mutableStateOf("0") }
-    var feedAgo by remember { mutableStateOf("0") }
+    val isEdit = initial != null
+    val today = LocalDate.now()
+
+    var name by remember { mutableStateOf(initial?.name ?: "") }
+    var waterDays by remember { mutableStateOf((initial?.waterDays ?: 7).toString()) }
+    var feedDays by remember { mutableStateOf((initial?.feedDays ?: 30).toString()) }
+    var waterAgo by remember {
+        mutableStateOf(
+            initial?.lastWater?.let {
+                ChronoUnit.DAYS.between(LocalDate.parse(it), today).coerceAtLeast(0).toString()
+            } ?: "0"
+        )
+    }
+    var feedAgo by remember {
+        mutableStateOf(
+            initial?.lastFeed?.let {
+                ChronoUnit.DAYS.between(LocalDate.parse(it), today).coerceAtLeast(0).toString()
+            } ?: "0"
+        )
+    }
     var error by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Новый цветок") })
+            TopAppBar(title = { Text(if (isEdit) "Редактировать цветок" else "Новый цветок") })
         }
     ) { innerPadding ->
         Column(
@@ -54,11 +73,15 @@ fun AddPlantScreen(
         ) {
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = {
+                    name = it
+                    if (error != null) error = null
+                },
                 label = { Text("Название") },
                 placeholder = { Text("Например: Фикус в гостиной") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
+                isError = error != null,
             )
 
             OutlinedTextField(
@@ -94,7 +117,7 @@ fun AddPlantScreen(
             )
 
             if (error != null) {
-                Text(error!!, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+                Text(error!!, color = MaterialTheme.colorScheme.error)
             }
 
             Spacer(Modifier.height(8.dp))
@@ -102,24 +125,31 @@ fun AddPlantScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
                     onClick = {
+                        val trimmed = name.trim()
                         val wd = waterDays.toIntOrNull()
                         val fd = feedDays.toIntOrNull() ?: 0
                         val wa = waterAgo.toIntOrNull() ?: 0
                         val fa = feedAgo.toIntOrNull() ?: 0
-                        if (name.isBlank()) {
-                            error = "Введите название"
-                        } else if (wd == null || wd <= 0) {
-                            error = "Частота полива — число больше 0"
-                        } else {
-                            val today = LocalDate.now()
-                            val plant = Plant(
-                                name = name.trim(),
-                                waterDays = wd,
-                                feedDays = fd,
-                                lastWater = today.minusDays(wa.toLong()).toString(),
-                                lastFeed = if (fd > 0) today.minusDays(fa.toLong()).toString() else null,
-                            )
-                            onSave(plant)
+
+                        when {
+                            trimmed.isBlank() -> error = "Введите название"
+                            existingNames.any {
+                                it.equals(trimmed, ignoreCase = true) &&
+                                        it != initial?.name
+                            } -> error = "Растение с названием «$trimmed» уже есть"
+                            wd == null || wd <= 0 -> error = "Частота полива — число больше 0"
+                            else -> {
+                                val plant = Plant(
+                                    id = initial?.id ?: java.util.UUID.randomUUID().toString(),
+                                    name = trimmed,
+                                    waterDays = wd,
+                                    feedDays = fd,
+                                    lastWater = today.minusDays(wa.toLong()).toString(),
+                                    lastFeed = if (fd > 0) today.minusDays(fa.toLong()).toString() else null,
+                                    notes = initial?.notes ?: ""
+                                )
+                                onSave(plant)
+                            }
                         }
                     },
                     modifier = Modifier.weight(1f),

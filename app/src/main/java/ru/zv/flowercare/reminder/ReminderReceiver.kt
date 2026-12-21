@@ -11,6 +11,7 @@ import java.time.LocalDate
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        android.util.Log.d("ReminderReceiver", "Received!")
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
